@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Joyeux anniversaire Franck 🎆</title>
+  <style>
+    :root{
+      --bg:#071022;
+      --card:rgba(255,255,255,.08);
+      --border:rgba(255,255,255,.16);
+      --text:#eaf2ff;
+      --muted:#c9d6ff;
+      --accent:#ffd166;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      height:100vh;
+      overflow:hidden;
+      background: radial-gradient(1200px 700px at 20% 15%, rgba(255,209,102,.18), transparent 60%),
+                  radial-gradient(900px 600px at 85% 20%, rgba(123,223,242,.14), transparent 55%),
+                  linear-gradient(135deg, var(--bg), #081a2f);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+    }
+
+    /* Canvas feu d'artifice en fond */
+    canvas{
+      position:fixed;
+      inset:0;
+      width:100%;
+      height:100%;
+      display:block;
+      z-index:0;
+    }
+
+    /* Carte au-dessus */
+    .wrap{
+      position:relative;
+      z-index:1;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+    }
+
+    .card{
+      width:min(820px, 95vw);
+      background: var(--card);
+      border:1px solid var(--border);
+      backdrop-filter: blur(10px);
+      border-radius:22px;
+      padding:28px;
+      box-shadow:0 18px 60px rgba(0,0,0,.45);
+      text-align:center;
+    }
+
+    h1{
+      margin:0 0 8px;
+      font-size: clamp(28px, 4.2vw, 54px);
+      line-height:1.05;
+    }
+    .name{ color: var(--accent); font-weight:900; }
+
+    .sub{
+      margin:0 0 18px;
+      color:var(--muted);
+      font-size: clamp(14px, 1.8vw, 18px);
+    }
+
+    .age{
+      display:inline-block;
+      padding:14px 18px;
+      border-radius:16px;
+      background: rgba(0,0,0,.25);
+      border:1px solid rgba(255,255,255,.14);
+      margin: 8px 0 18px;
+      font-size: clamp(28px, 4vw, 46px);
+      font-weight:900;
+      letter-spacing:-1px;
+    }
+
+    .msg{
+      margin:0;
+      font-size: clamp(16px, 1.9vw, 20px);
+      line-height:1.55;
+      color:#eef5ff;
+    }
+
+    .controls{
+      margin-top:18px;
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+
+    button{
+      cursor:pointer;
+      border:none;
+      padding:12px 16px;
+      border-radius:14px;
+      font-weight:800;
+      background:#ffd166;
+      color:#0b1020;
+      box-shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    button.secondary{
+      background: rgba(255,255,255,.12);
+      color: var(--text);
+      border:1px solid rgba(255,255,255,.18);
+    }
+
+    .hint{
+      margin-top:10px;
+      font-size:12px;
+      color: rgba(234,242,255,.75);
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+
+<div class="wrap">
+  <div class="card">
+    <h1>Joyeux anniversaire <span class="name">Pépé Franck</span> 🎂🎆</h1>
+    <p class="sub">Aujourd’hui, on fête tes <strong>62 ans</strong> !</p>
+
+    <div class="age">62 ans</div>
+
+    <p class="msg">
+      Pépé Franck, je te souhaite un joyeux aniversaire, pleine de bisous,
+      Axel ❤️
+    </p>
+
+    <div class="controls">
+      <button id="startBtn">Démarrer 🎵 + Feux d’artifice</button>
+      <button class="secondary" id="muteBtn">Muet</button>
+    </div>
+    <div class="hint">
+      
+    </div>
+  </div>
+</div>
+
+<!-- Audio en fond (change le nom du fichier ici) -->
+<audio id="music" src="Bon Anniversaire les ptits Indiens ! (Clip officiel).mp3" loop></audio>
+
+<script>
+  // ====== AUDIO ======
+  const music = document.getElementById("music");
+  const startBtn = document.getElementById("startBtn");
+  const muteBtn  = document.getElementById("muteBtn");
+
+  let started = false;
+
+  muteBtn.addEventListener("click", () => {
+    music.muted = !music.muted;
+    muteBtn.textContent = music.muted ? "Son" : "Muet";
+  });
+
+  // ====== CANVAS FEUX D'ARTIFICE ======
+  const canvas = document.getElementById("fx");
+  const ctx = canvas.getContext("2d");
+
+  function resize(){
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width  = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const rockets = [];
+  const particles = [];
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+
+  function launch(){
+    rockets.push({
+      x: rand(80, window.innerWidth-80),
+      y: window.innerHeight + 20,
+      vx: rand(-0.8, 0.8),
+      vy: rand(-9.5, -12.5),
+      targetY: rand(window.innerHeight*0.15, window.innerHeight*0.45)
+    });
+  }
+
+  function explode(x,y){
+    const count = Math.floor(rand(50, 90));
+    for(let i=0;i<count;i++){
+      const ang = rand(0, Math.PI*2);
+      const sp  = rand(2, 6.5);
+      particles.push({
+        x,y,
+        vx: Math.cos(ang)*sp,
+        vy: Math.sin(ang)*sp,
+        life: rand(55, 95),
+        maxLife: 0,
+        size: rand(1.2, 2.6),
+        hue: rand(0, 360)
+      });
+    }
+  }
+
+  let lastLaunch = 0;
+
+  function tick(t){
+    // fade léger pour traînée
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillRect(0,0,window.innerWidth,window.innerHeight);
+
+    // lancer automatiquement
+    if(started && t - lastLaunch > rand(380, 720)){
+      launch();
+      lastLaunch = t;
+    }
+
+    // rockets
+    for(let i=rockets.length-1;i>=0;i--){
+      const r = rockets[i];
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.12; // gravité
+
+      // tracer rocket
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.2, 0, Math.PI*2);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fill();
+
+      if(r.y <= r.targetY || r.vy >= 0){
+        explode(r.x, r.y);
+        rockets.splice(i,1);
+      }
+    }
+
+    // particles
+    for(let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;  // gravité
+      p.vx *= 0.985; // friction
+      p.vy *= 0.985;
+      p.life -= 1;
+
+      const alpha = Math.max(0, p.life/95);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fillStyle = `hsla(${p.hue}, 95%, 65%, ${alpha})`;
+      ctx.fill();
+
+      if(p.life <= 0) particles.splice(i,1);
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // click pour démarrer
+  startBtn.addEventListener("click", async () => {
+    if(!started){
+      started = true;
+      // lancer la musique (autorisation navigateur)
+      try { await music.play(); } catch(e) {}
+      startBtn.textContent = "C’est parti 🎆";
+      // petit boost de feux d'artifice au début
+      for(let i=0;i<4;i++) setTimeout(launch, i*200);
+    }
+  });
+
+  // Bonus: clic n'importe où = explosion
+  window.addEventListener("click", (e) => {
+    if(!started) return;
+    explode(e.clientX, e.clientY);
+  });
+</script>
+</body>
+</html>
